@@ -11,3 +11,5 @@ add_custom_command(OUTPUT "${portal_gzip}"
 add_custom_target(assistant_portal DEPENDS "${portal_gzip}")
 add_dependencies(${COMPONENT_LIB} assistant_portal)
 target_add_binary_data(${COMPONENT_LIB} "${portal_gzip}" BINARY)
+
+target_compile_definitions(${COMPONENT_LIB} PRIVATE ASSISTANT_JSON_PSRAM=1)

@@ -42,6 +42,18 @@ LingASR Preview 通过预编译 SDK 和 INT8 部署资源分发。个人非商�
 
 短按 BOOT 暂停或继续监听，长按约两秒进入热点配置；RST 重启并保留配置。设置保存在设备上。已有配置时，通过设备显示的局域网IP访问配置页；需要热点时长按BOOT。旧版升级请完整刷入新包，勿混用旧模型资源。配置页用于可信局域网，无用户鉴权。
 
+## 从源码构建语音助手
+
+应用源码位于 [examples/voice_assistant](examples/voice_assistant)，采用MIT许可。使用Python 3.12+和ESP-IDF v5.5.6，在仓库根目录运行：
+
+```bash
+python tools/get-assistant-deps.py
+idf.py -C examples/voice_assistant -B build/voice_assistant build
+idf.py -C examples/voice_assistant -B build/voice_assistant -p COM5 flash monitor
+```
+
+脚本下载助手配套的预编译组件与模型，ASR/TTS共用裁剪词典。更多用法见 [助手源码说明](examples/voice_assistant/README.md)。
+
 ## 在自己的工程里用
 
 本仓库提供示例代码、公开头文件、组件接入文件和文档；预编译引擎及模型通过版本化 SDK 包分发。
@@ -61,7 +73,7 @@ idf.py -C examples/microphone -B build/microphone build
 idf.py -C examples/microphone -B build/microphone -p COM5 flash monitor
 ```
 
-这个示例无需 Wi-Fi、LLM 或 TTS。麦克风预热完成后，短按 BOOT 录制四秒，识别结果显示在串口。完整助手使用 `examples/voice_assistant`，GPIO 可通过 `idf.py menuconfig` 调整。Linux / WSL 把串口替换成 `/dev/ttyUSB0` 等实际设备。
+这个示例无需 Wi-Fi、LLM 或 TTS。麦克风预热完成后，短按 BOOT 录制四秒，识别结果显示在串口。完整助手的构建方法见上方“从源码构建语音助手”。Linux / WSL 把串口替换成 `/dev/ttyUSB0` 等实际设备。
 
 自有应用通过 `lingasr_create()` 创建引擎，调用 `lingasr_transcribe()` 输入 PCM、读取 UTF-8 转写文字。API 支持单核／双核推理、内置 VAD 参数配置，以及外部人声判定输入。用法、识别任务栈、资源分区、取消和错误码见 [API 参考](docs/API.md)。
 

@@ -42,6 +42,18 @@ Use an ESP32-S3 N16R8, an INMP441 microphone, a MAX98357A amplifier and a speake
 
 Press BOOT briefly to pause/resume listening; hold it for about two seconds to enter hotspot configuration. RST restarts the board and retains configuration in NVS. Configured devices prioritize station mode; use the device's displayed LAN address to access the configuration page, or hold BOOT for hotspot configuration. Upgrading older firmware requires all nine images and the new partition table; do not mix old model resources. The configuration page has no user authentication and is intended for a trusted local network.
 
+## Build the voice assistant from source
+
+The application source is in [examples/voice_assistant](examples/voice_assistant) under MIT. With Python 3.12+ and ESP-IDF v5.5.6, run from the repository root:
+
+```bash
+python tools/get-assistant-deps.py
+idf.py -C examples/voice_assistant -B build/voice_assistant build
+idf.py -C examples/voice_assistant -B build/voice_assistant -p COM5 flash monitor
+```
+
+The installer downloads the matching precompiled components and models for LingASR 1.4.0 and LingTTS SDK 0.4.0 with a shared pruned dictionary. See the [application guide](examples/voice_assistant/README.md) (Chinese) for wiring and configuration.
+
 ## Use it in your project
 
 This repository provides examples, public headers, component integration files and documentation. Precompiled libraries and deployment resources are distributed through versioned SDK packages.
@@ -61,7 +73,7 @@ idf.py -C examples/microphone -B build/microphone build
 idf.py -C examples/microphone -B build/microphone -p COM5 flash monitor
 ```
 
-This example needs no Wi-Fi, LLM or TTS. After microphone warm-up, press BOOT to record four seconds and print the transcript over UART. The full assistant is in `examples/voice_assistant`; its GPIO settings are available through `idf.py menuconfig`. On Linux / WSL, replace COM5 with the actual device, such as `/dev/ttyUSB0`.
+This example needs no Wi-Fi, LLM or TTS. After microphone warm-up, press BOOT to record four seconds and print the transcript over UART. For the complete assistant, follow “Build the voice assistant from source” above. On Linux / WSL, replace COM5 with the actual device, such as `/dev/ttyUSB0`.
 
 Applications create an engine with `lingasr_create()` and pass PCM to `lingasr_transcribe()` to receive UTF-8 text. The API supports single-core or dual-core inference, configurable built-in VAD and external speech decisions. Usage, task-stack requirements, resource partitions, cancellation and error codes are documented in the [API reference](docs/API.md).
 

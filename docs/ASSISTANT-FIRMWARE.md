@@ -44,6 +44,10 @@ COM5 为示例，请替换为实际串口；Linux/WSL 可使用 `/dev/ttyUSB0`�
 
 指令不明确时，助手可用文字和语音询问或说明。联网搜索需要所选 LLM 服务商和模型支持原生搜索，普通 Chat Completions 接口不会自动获得搜索能力。
 
+## 应用源码
+
+助手应用代码位于 [examples/voice_assistant](../examples/voice_assistant)，采用MIT许可；[源码构建说明](../examples/voice_assistant/README.md)包含依赖安装、编译和烧录命令。也可下载 [源码ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo4/lingasr-assistant-1.4.0-demo4-source.zip)。
+
 ## 隐私与许可
 
 下载包不包含用户 Wi-Fi、LLM 配置、API Key 或设备备份。每台设备需自行配置，设置保存在该设备上。对话和工具请求会发送至用户配置的服务；配置页面无用户鉴权，仅在可信网络使用。

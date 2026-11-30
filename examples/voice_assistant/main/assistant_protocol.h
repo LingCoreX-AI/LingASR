@@ -1,8 +1,12 @@
 #pragma once
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include "cJSON.h"
+
+/* Strict RFC 7231 IMF-fixdate, UTC, bounded to supported device clock years. */
+bool assistant_http_date_epoch(const char *value,int64_t *epoch);
 
 enum { ASSISTANT_TEXT=1024, ASSISTANT_REPLY=768, ASSISTANT_HISTORY=8,
        ASSISTANT_RESPONSE=32768, ASSISTANT_SUMMARY=2048, ASSISTANT_MEMORY=2048 };

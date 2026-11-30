@@ -8,6 +8,9 @@
 #include <string.h>
 #include <stdatomic.h>
 #include <time.h>
+#include <sys/time.h>
+#include <strings.h>
+#include <netdb.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
@@ -21,6 +24,7 @@
 #include "esp_timer.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
+#include "esp_memory_utils.h"
 #include "nvs_flash.h"
 #include "nvs.h"
 #include "lwip/sockets.h"
@@ -35,6 +39,7 @@ static assistant_wifi_store_t wifi_store;
 static cJSON *tool_registry,*tool_test_result;
 static cJSON *last_turn;
 static cJSON *device_state(void *arg);
+static bool clock_context(char *text,size_t capacity,void *arg);
 static atomic_bool tool_test_busy;
 static char tool_test_name[49];
 typedef struct {cJSON *registry,*args;char name[49];unsigned revision;} tool_test_job_t;
@@ -53,6 +58,15 @@ static bool rgb_ready;
 static int active_rgb_gpio;
 static char saved_summary[ASSISTANT_SUMMARY],saved_memory[ASSISTANT_MEMORY];
 static atomic_bool connected;
+static atomic_uint wifi_disconnects,wifi_connections,last_wifi_reason,allocation_failures,last_alloc_caps,last_alloc_bytes;
+static wifi_mode_t initial_wifi_mode=WIFI_MODE_APSTA;
+static void allocation_failed(size_t size,uint32_t caps,const char *function)
+{
+    (void)function;atomic_store(&last_alloc_bytes,(unsigned)size);atomic_store(&last_alloc_caps,caps);atomic_fetch_add(&allocation_failures,1);
+}
+#ifdef ASSISTANT_JSON_PSRAM
+static void *json_psram_malloc(size_t size){return heap_caps_malloc(size,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);}
+#endif
 static atomic_uint revision,connection_revision;
 static atomic_int disconnect_reason;
 static atomic_bool config_mode,station_connecting;
@@ -90,6 +104,11 @@ static void wifi_event(void *arg,esp_event_base_t base,int32_t id,void *data)
         atomic_store(&scan_done,true);if(manager_task)xTaskNotifyGive(manager_task);
     }
     if(base==WIFI_EVENT && id==WIFI_EVENT_STA_DISCONNECTED) {
+        unsigned reason=((wifi_event_sta_disconnected_t *)data)->reason;
+        atomic_fetch_add(&wifi_disconnects,1);atomic_store(&last_wifi_reason,reason);
+        ESP_LOGW(TAG,"Wi-Fi disconnected: reason=%u internal=%u largest=%u alloc_failures=%u",reason,
+            (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),
+            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),atomic_load(&allocation_failures));
         atomic_store(&station_connecting,false);
         atomic_store(&disconnect_reason,((wifi_event_sta_disconnected_t *)data)->reason);
         atomic_store(&connected,false);
@@ -104,7 +123,12 @@ static void wifi_event(void *arg,esp_event_base_t base,int32_t id,void *data)
         ESP_LOGI(TAG,"Configuration hotspot client left");
     }
     if(base==IP_EVENT && id==IP_EVENT_STA_GOT_IP) {
+        atomic_fetch_add(&wifi_connections,1);
         ip_event_got_ip_t *event=data;
+        esp_netif_t *previous_default=esp_netif_get_default_netif();
+        const char *previous_key=previous_default?esp_netif_get_ifkey(previous_default):"none";
+        esp_err_t route=esp_netif_set_default_netif(event->esp_netif);
+        ESP_LOGI(TAG,"Default network: previous=%s selected=%s status=%d",previous_key,esp_netif_get_ifkey(event->esp_netif),route);
         xSemaphoreTake(mutex,portMAX_DELAY);
         snprintf(address,sizeof(address),IPSTR,IP2STR(&event->ip_info.ip));
         wifi_ap_record_t ap={0};
@@ -145,10 +169,8 @@ static void collect_scan(void)
 static void wifi_manager(void *arg)
 {
     (void)arg;unsigned applied=UINT32_MAX,tried=0;bool was_config=false,selecting=false,force_preferred=false;
-#ifdef CONFIG_MBEDTLS_HAVE_TIME_DATE
     bool clock_started=false;
-#endif
-    wifi_mode_t mode=WIFI_MODE_APSTA;int64_t last_cycle=0,attempt_started=0,scan_started=0;
+    wifi_mode_t mode=initial_wifi_mode;int64_t last_cycle=0,attempt_started=0,scan_started=0;
     for(;;) {
         int64_t now=esp_timer_get_time();
         if(atomic_exchange(&scan_done,false))collect_scan();
@@ -166,6 +188,11 @@ static void wifi_manager(void *arg)
         }
         if(!provision && was_config){was_config=false;applied=UINT32_MAX;force_preferred=true;}
         wifi_mode_t desired=provision && !atomic_load(&scan_requested) && !atomic_load(&scanning) ? WIFI_MODE_AP : WIFI_MODE_APSTA;
+        xSemaphoreTake(mutex,portMAX_DELAY);bool fully_configured=wifi_store.count && assistant_config_llm_valid(&saved);xSemaphoreGive(mutex);
+        /* Once provisioning is complete, dedicate the radio to the uplink.
+         * Failed/disconnected Wi-Fi and explicit BOOT/config mode retain AP. */
+        bool connecting_cycle=selecting || atomic_load(&station_connecting) || atomic_load(&scan_requested) || atomic_load(&scanning) || !tried;
+        if(!provision && fully_configured && (atomic_load(&connected) || connecting_cycle))desired=WIFI_MODE_STA;
         if(mode!=desired && esp_wifi_set_mode(desired)==ESP_OK)mode=desired;
         if(!provision && applied!=current && !atomic_load(&scanning)) {
             force_preferred|=applied!=UINT32_MAX;applied=current;tried=0;selecting=true;last_cycle=now;
@@ -179,7 +206,7 @@ static void wifi_manager(void *arg)
         if(atomic_load(&station_connecting) && now-attempt_started>20000000) {
             esp_wifi_disconnect();atomic_store(&station_connecting,false);
         }
-        if(atomic_load(&scan_requested) && !atomic_load(&scanning) && !atomic_load(&station_connecting) && mode==WIFI_MODE_APSTA) {
+        if(atomic_load(&scan_requested) && !atomic_load(&scanning) && !atomic_load(&station_connecting) && (mode==WIFI_MODE_APSTA || mode==WIFI_MODE_STA)) {
             atomic_store(&scan_requested,false);atomic_store(&scanning,true);scan_started=now;
             wifi_scan_config_t cfg={.show_hidden=true,.scan_type=WIFI_SCAN_TYPE_ACTIVE,.scan_time.active={.min=30,.max=100},.home_chan_dwell_time=30};
             esp_err_t err=esp_wifi_scan_start(&cfg,false);
@@ -204,12 +231,10 @@ static void wifi_manager(void *arg)
             }
         }
         if(atomic_load(&connected))selecting=false;
-#ifdef CONFIG_MBEDTLS_HAVE_TIME_DATE
         if(atomic_load(&connected) && !clock_started) {
-            esp_sntp_config_t sntp=ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+            esp_sntp_config_t sntp=ESP_NETIF_SNTP_DEFAULT_CONFIG("ntp.aliyun.com");
             if(esp_netif_sntp_init(&sntp)==ESP_OK)clock_started=true;
         }
-#endif
         ulTaskNotifyTake(pdTRUE,pdMS_TO_TICKS(250));
     }
 }
@@ -352,6 +377,29 @@ static esp_err_t status(httpd_req_t *req)
 #endif
         cJSON_AddBoolToObject(j,"wifi_connection_failed",!atomic_load(&config_mode) && !atomic_load(&connected) && !atomic_load(&station_connecting) && !atomic_load(&scanning) && !atomic_load(&scan_requested) && atomic_load(&disconnect_reason)!=0);
         cJSON_AddBoolToObject(j,"config_mode",atomic_load(&config_mode));
+        cJSON *network=cJSON_AddObjectToObject(j,"network_diagnostics");
+        if(network){
+            cJSON_AddNumberToObject(network,"connections",atomic_load(&wifi_connections));
+            cJSON_AddNumberToObject(network,"disconnects",atomic_load(&wifi_disconnects));
+            cJSON_AddNumberToObject(network,"last_disconnect_reason",atomic_load(&last_wifi_reason));
+            cJSON_AddNumberToObject(network,"allocation_failures",atomic_load(&allocation_failures));
+            cJSON_AddNumberToObject(network,"last_failed_bytes",atomic_load(&last_alloc_bytes));
+            cJSON_AddNumberToObject(network,"last_failed_caps",atomic_load(&last_alloc_caps));
+            wifi_ap_record_t ap={0};if(esp_wifi_sta_get_ap_info(&ap)==ESP_OK){
+                cJSON_AddNumberToObject(network,"rssi",ap.rssi);cJSON_AddNumberToObject(network,"channel",ap.primary);
+                char bssid[18];snprintf(bssid,sizeof(bssid),"%02x:%02x:%02x:%02x:%02x:%02x",ap.bssid[0],ap.bssid[1],ap.bssid[2],ap.bssid[3],ap.bssid[4],ap.bssid[5]);cJSON_AddStringToObject(network,"bssid",bssid);
+            }
+            cJSON_AddNumberToObject(network,"wifi_manager_stack_free",uxTaskGetStackHighWaterMark(manager_task));
+            cJSON_AddNumberToObject(network,"ap_clients",atomic_load(&ap_clients));
+            wifi_mode_t live_mode;if(esp_wifi_get_mode(&live_mode)==ESP_OK)cJSON_AddNumberToObject(network,"wifi_mode",live_mode);
+            esp_netif_t *default_netif=esp_netif_get_default_netif();if(default_netif)cJSON_AddStringToObject(network,"default_interface",esp_netif_get_ifkey(default_netif));
+            cJSON_AddBoolToObject(network,"json_root_in_psram",esp_ptr_external_ram(tool_registry));
+#ifdef ASSISTANT_JSON_PSRAM
+            cJSON_AddBoolToObject(network,"json_in_psram",true);
+#else
+            cJSON_AddBoolToObject(network,"json_in_psram",false);
+#endif
+        }
         cJSON_AddStringToObject(j,"hotspot",CONFIG_ASSISTANT_AP_SSID);
         cJSON_AddItemToObject(j,"assistant",status_fn());
         cJSON *heap=cJSON_AddObjectToObject(j,"heap");
@@ -453,8 +501,9 @@ static esp_err_t control(httpd_req_t *req)
 {
     char *body=receive(req);cJSON *j=body ? assistant_json_parse(body) : NULL;free(body);
     cJSON *enabled=cJSON_GetObjectItemCaseSensitive(j,"enabled");
-    if(!cJSON_IsBool(enabled)){cJSON_Delete(j);return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Missing enabled");}
-    enable_fn(cJSON_IsTrue(enabled));cJSON_Delete(j);
+    if(!cJSON_IsBool(enabled)){cJSON_Delete(j);return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Invalid control");}
+    enable_fn(cJSON_IsTrue(enabled));
+    cJSON_Delete(j);
     j=cJSON_CreateObject();cJSON_AddBoolToObject(j,"ok",true);return json_response(req,j);
 }
 static esp_err_t text_test(httpd_req_t *req)
@@ -512,6 +561,10 @@ static void http_probe(void *arg)
 }
 esp_err_t assistant_network_start(assistant_status_fn status_cb,assistant_submit_fn submit,assistant_enable_fn enable)
 {
+    ESP_ERROR_CHECK(heap_caps_register_failed_alloc_callback(allocation_failed));
+#ifdef ASSISTANT_JSON_PSRAM
+    cJSON_Hooks hooks={.malloc_fn=json_psram_malloc,.free_fn=free};cJSON_InitHooks(&hooks);
+#endif
     status_fn=status_cb;submit_fn=submit;enable_fn=enable;
     mutex=xSemaphoreCreateMutex();if(!mutex)return ESP_ERR_NO_MEM;
     esp_err_t r=nvs_flash_init();
@@ -576,6 +629,8 @@ esp_err_t assistant_network_start(assistant_status_fn status_cb,assistant_submit
     wifi_config_t ap={0};memcpy(ap.ap.ssid,ssid,strlen(ssid));memcpy(ap.ap.password,pass,strlen(pass));
     ap.ap.ssid_len=strlen(ssid);ap.ap.channel=6;ap.ap.max_connection=3;ap.ap.authmode=WIFI_AUTH_WPA2_PSK;
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP,&ap));
+    initial_wifi_mode=wifi_store.count && assistant_config_llm_valid(&saved)?WIFI_MODE_STA:WIFI_MODE_APSTA;
+    ESP_ERROR_CHECK(esp_wifi_set_mode(initial_wifi_mode));
     ESP_ERROR_CHECK(esp_wifi_start());
     ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
     if(xTaskCreatePinnedToCore(wifi_manager,"assistant_wifi",4096,NULL,3,&manager_task,0)!=pdPASS)return ESP_ERR_NO_MEM;
@@ -596,7 +651,7 @@ esp_err_t assistant_network_start(assistant_status_fn status_cb,assistant_submit
         {.uri="/api/tools",.method=HTTP_GET,.handler=tools_get},{.uri="/api/tools",.method=HTTP_POST,.handler=tools_save},
         {.uri="/api/tools/test",.method=HTTP_POST,.handler=tools_test}};
     for(unsigned i=0;i<sizeof(routes)/sizeof(*routes);i++)ESP_ERROR_CHECK(httpd_register_uri_handler(server,&routes[i]));
-    ESP_LOGI(TAG,"Configuration hotspot %s, HTTP listening on port 80, page http://192.168.4.1",ssid);
+    ESP_LOGI(TAG,"HTTP port 80; boot Wi-Fi mode=%s; configuration hotspot %s is available through BOOT/config mode",initial_wifi_mode==WIFI_MODE_STA?"STA":"APSTA",ssid);
     if(xTaskCreate(http_probe,"http_probe",4096,NULL,1,NULL)!=pdPASS)ESP_LOGW(TAG,"HTTP local probe task unavailable");
     return ESP_OK;
 }
@@ -615,6 +670,20 @@ static bool http_completion(const assistant_config_t *cfg,const char *body,char 
     if(call_cancel(context))return false;
     if(!assistant_network_ready()){assistant_copy_text(error,error_capacity,"Wi-Fi尚未连接，请检查配置");return false;}
     char url[512];if(!assistant_endpoint(cfg->base_url,url,sizeof(url)))return false;
+#ifdef ESP_PLATFORM
+    const char *host=strstr(cfg->base_url,"://");host=host?host+3:cfg->base_url;
+    size_t length=strcspn(host,":/");char hostname[128];
+    if(length && length<sizeof(hostname)){
+        memcpy(hostname,host,length);hostname[length]=0;
+        struct addrinfo hint={.ai_family=AF_INET,.ai_socktype=SOCK_STREAM},*address_info=NULL;
+        int dns=getaddrinfo(hostname,NULL,&hint,&address_info);
+        char ipv4[16]="unresolved";
+        if(!dns && address_info)inet_ntop(AF_INET,&((struct sockaddr_in *)address_info->ai_addr)->sin_addr,ipv4,sizeof(ipv4));
+        ESP_LOGI(TAG,"LLM network: host=%s ipv4=%s dns=%d internal=%u largest=%u alloc_failures=%u stack=%u",hostname,ipv4,dns,
+            (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),(unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),atomic_load(&allocation_failures),(unsigned)uxTaskGetStackHighWaterMark(NULL));
+        if(address_info)freeaddrinfo(address_info);
+    }
+#endif
 #ifdef CONFIG_MBEDTLS_HAVE_TIME_DATE
     if(!strncmp(url,"https://",8)) {
         int64_t deadline=esp_timer_get_time()+15000000;
@@ -717,6 +786,40 @@ static cJSON *device_state(void *arg)
         cJSON_AddNumberToObject(rgb,"frame_rgb",state.frame_rgb);
     }return j;
 }
+static bool clock_context(char *text,size_t capacity,void *arg)
+{
+    (void)arg;time_t now=time(NULL);
+    if(now<1700000000)return false;
+    time_t local=now+8*60*60,tomorrow=local+24*60*60,after=tomorrow+24*60*60;
+    struct tm tm;char stamp[32],today[16],next[16],later[16];
+    gmtime_r(&local,&tm);strftime(stamp,sizeof(stamp),"%Y-%m-%d %H:%M:%S",&tm);strftime(today,sizeof(today),"%Y-%m-%d",&tm);
+    gmtime_r(&tomorrow,&tm);strftime(next,sizeof(next),"%Y-%m-%d",&tm);
+    gmtime_r(&after,&tm);strftime(later,sizeof(later),"%Y-%m-%d",&tm);
+    int n=snprintf(text,capacity,"当前北京时间（Asia/Shanghai，UTC+08:00）%s；今天%s，明天%s，后天%s。相对日期据此解析，地点和日期已明确时不要重复询问。",stamp,today,next,later);
+    return n>0 && (size_t)n<capacity;
+}
+static esp_err_t clock_header(esp_http_client_event_t *event)
+{
+    int64_t *epoch=event->user_data;
+    if(event->event_id==HTTP_EVENT_ON_HEADER && event->header_key && event->header_value &&
+       !strcasecmp(event->header_key,"Date"))assistant_http_date_epoch(event->header_value,epoch);
+    return ESP_OK;
+}
+static bool sync_clock_from_https(void)
+{
+    if(time(NULL)>1700000000)return true;
+    /* Independent best-effort domestic clock fallback. Search still proceeds
+     * if it fails. No model call, key, user text or redirects are involved. */
+    int64_t epoch=0;
+    esp_http_client_config_t options={.url="https://quan.suning.com/getSysTime.do",.timeout_ms=2000,.crt_bundle_attach=esp_crt_bundle_attach,
+        .disable_auto_redirect=true,.method=HTTP_METHOD_GET,.event_handler=clock_header,.user_data=&epoch};
+    esp_http_client_handle_t client=esp_http_client_init(&options);if(!client)return false;
+    esp_err_t result=esp_http_client_perform(client);int status=esp_http_client_get_status_code(client);
+    esp_http_client_cleanup(client);
+    if(result!=ESP_OK || status<100 || epoch<1700000000)return false;
+    struct timeval now={.tv_sec=(time_t)epoch,.tv_usec=0};
+    bool ok=settimeofday(&now,NULL)==0;ESP_LOGI(TAG,"HTTPS Date clock sync: success=%d",ok);return ok;
+}
 /* Keep only the latest actual agent turn in RAM. Do not retain headers,
  * API keys, reasoning, arbitrary HTTP arguments or raw provider bodies. */
 static bool traced_completion(const assistant_config_t *cfg,const char *body,char **output,
@@ -738,6 +841,17 @@ static bool traced_completion(const assistant_config_t *cfg,const char *body,cha
     }
     cJSON *reason=cJSON_GetObjectItemCaseSensitive(choice,"finish_reason");
     if(cJSON_IsString(reason) && strlen(reason->valuestring)<32)cJSON_AddStringToObject(record,"finish_reason",reason->valuestring);
+    if(context->purpose && !strcmp(context->purpose,"search")){
+        cJSON *sources=cJSON_CreateArray();
+        cJSON_AddBoolToObject(record,"search_verified",assistant_search_evidence(root,sources));
+        cJSON_AddNumberToObject(record,"source_count",cJSON_GetArraySize(sources));cJSON_Delete(sources);
+        cJSON_AddNumberToObject(record,"server_tool_steps",cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(message,"server_tool_calls")));
+        char preview[512];if(assistant_message_text(message,preview,sizeof(preview),true))cJSON_AddStringToObject(record,"result_preview",preview);
+        cJSON *counts=cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(root,"usage"),"server_tool_use");
+        cJSON *count=cJSON_GetObjectItemCaseSensitive(counts,"tool_search");
+        if(!count)count=cJSON_GetObjectItemCaseSensitive(counts,"web_search_requests");
+        if(cJSON_IsNumber(count))cJSON_AddNumberToObject(record,"server_search_calls",count->valuedouble);
+    }
     cJSON *calls=cJSON_GetObjectItemCaseSensitive(message,"tool_calls"),*call;
     cJSON *tools=cJSON_AddArrayToObject(record,"tool_calls");
     cJSON_ArrayForEach(call,calls){
@@ -755,6 +869,11 @@ static bool traced_completion(const assistant_config_t *cfg,const char *body,cha
             const char *fields[]={"red","green","blue","period_ms","duration_ms"};
             for(unsigned i=0;i<5;i++){cJSON *value=cJSON_GetObjectItemCaseSensitive(args,fields[i]);if(cJSON_IsNumber(value))cJSON_AddNumberToObject(selected,fields[i],value->valuedouble);}
             unsigned values[6];cJSON_AddBoolToObject(tool,"arguments_valid",assistant_rgb_arguments(args,values));cJSON_Delete(args);
+        }else if(!strcmp(label,"web_search")){
+            cJSON *encoded=cJSON_GetObjectItemCaseSensitive(function,"arguments"),*args=cJSON_IsString(encoded)?assistant_json_parse(encoded->valuestring):NULL;
+            cJSON *query=cJSON_GetObjectItemCaseSensitive(args,"query");
+            if(cJSON_IsString(query) && strlen(query->valuestring)<=768)cJSON_AddStringToObject(tool,"query",query->valuestring);
+            cJSON_Delete(args);
         }else if(!strcmp(label,"route")){
             cJSON *encoded=cJSON_GetObjectItemCaseSensitive(function,"arguments"),*args=cJSON_IsString(encoded)?assistant_json_parse(encoded->valuestring):NULL;
             cJSON *kind=cJSON_GetObjectItemCaseSensitive(args,"kind"),*target=cJSON_GetObjectItemCaseSensitive(args,"tool");
@@ -845,7 +964,7 @@ static void tool_event(const char *name,bool ok,void *arg)
 static void decision_selected(const char *kind,const char *tool,bool explicit_function,void *arg)
 {
     (void)arg;xSemaphoreTake(mutex,portMAX_DELAY);
-    if(last_turn){cJSON *decision=cJSON_AddObjectToObject(last_turn,"decision");cJSON_AddStringToObject(decision,"kind",kind);cJSON_AddStringToObject(decision,"tool",tool);cJSON_AddStringToObject(decision,"source",explicit_function?"explicit_function_selection":"routing_function");}
+    if(last_turn){cJSON *decision=cJSON_AddObjectToObject(last_turn,"decision");cJSON_AddStringToObject(decision,"kind",kind);cJSON_AddStringToObject(decision,"tool",tool);cJSON_AddStringToObject(decision,"source",!strcmp(kind,"fallback")?"text_fallback":explicit_function?"explicit_function_selection":"routing_function");if(!strcmp(kind,"fallback")){cJSON_AddBoolToObject(decision,"reply_only",true);cJSON_AddNumberToObject(decision,"operations_executed",0);}}
     xSemaphoreGive(mutex);
 }
 bool assistant_network_call_traced(const char *user,assistant_history_t *history,char *reply,size_t capacity,
@@ -855,11 +974,14 @@ bool assistant_network_call_traced(const char *user,assistant_history_t *history
     assistant_config_t cfg;assistant_options_t options;
     xSemaphoreTake(mutex,portMAX_DELAY);cfg=saved;options=saved_options;cJSON *registry=cJSON_Duplicate(tool_registry,true);cJSON_Delete(last_sources);last_sources=NULL;xSemaphoreGive(mutex);
     if(!registry){assistant_copy_text(error,error_capacity,"工具配置内存不足");return false;}
+    if(time(NULL)<1700000000)sync_clock_from_https();
     xSemaphoreTake(mutex,portMAX_DELAY);cJSON_Delete(last_turn);last_turn=cJSON_CreateObject();
-    cJSON_AddStringToObject(last_turn,"input",user);cJSON_AddArrayToObject(last_turn,"requests");cJSON_AddBoolToObject(last_turn,"complete",false);xSemaphoreGive(mutex);
+    cJSON_AddStringToObject(last_turn,"input",user);cJSON_AddArrayToObject(last_turn,"requests");cJSON_AddBoolToObject(last_turn,"complete",false);
+    char clock[256];if(clock_context(clock,sizeof(clock),NULL))cJSON_AddStringToObject(last_turn,"clock",clock);
+    xSemaphoreGive(mutex);
     ESP_LOGI(TAG,"Agent request: input_bytes=%u recent_turns=%u",(unsigned)strlen(user),history->count);
     call_context_t io_context={.cancel=cancel,.user=context,.timing=timing,.tool_config=registry};
-    assistant_agent_io_t io={.exchange=traced_completion,.rgb=rgb_tool,.persist=persist_memory,.cancel=call_cancel,.event=tool_event,.request=request_started,.context=&io_context,.tool_config=registry,.http_tool=http_tool,.semantic_routing=true,.device_state=device_state,.decision=decision_selected};
+    assistant_agent_io_t io={.exchange=traced_completion,.rgb=rgb_tool,.persist=persist_memory,.cancel=call_cancel,.event=tool_event,.request=request_started,.context=&io_context,.tool_config=registry,.http_tool=http_tool,.semantic_routing=true,.device_state=device_state,.decision=decision_selected,.clock_context=clock_context};
     cJSON *sources=NULL;
     bool ok=assistant_agent_run(&cfg,&options,history,user,reply,capacity,error,error_capacity,&sources,&io);
     xSemaphoreTake(mutex,portMAX_DELAY);if(last_turn){cJSON_ReplaceItemInObjectCaseSensitive(last_turn,"complete",cJSON_CreateBool(true));cJSON_AddBoolToObject(last_turn,"success",ok);cJSON_AddStringToObject(last_turn,"reply",ok?reply:"");cJSON_AddStringToObject(last_turn,"error",error);}xSemaphoreGive(mutex);

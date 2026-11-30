@@ -3,6 +3,7 @@
 - LingASR 1.4.0 + LingTTS SDK 0.4.0，ASR/TTS共用裁剪词典。
 - 支持本地中文识别、联网对话与搜索、RGB灯控、自定义HTTP工具及对话记忆。
 - 支持文字和语音澄清，配置页可查看识别结果和回复。
+- 提供MIT许可的助手应用源码及配套依赖下载工具。
 - 提供ZIP、tar.gz和刷写脚本；[下载与使用说明](docs/ASSISTANT-FIRMWARE.md)。
 
 # 助手体验固件 1.4.0-demo3

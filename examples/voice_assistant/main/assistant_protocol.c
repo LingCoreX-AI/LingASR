@@ -4,6 +4,24 @@
 #include <string.h>
 #include <ctype.h>
 
+bool assistant_http_date_epoch(const char *value,int64_t *epoch)
+{
+    char weekday[4],month[4],zone[4],extra;int day,year,hour,minute,second;
+    if(!value || !epoch || sscanf(value,"%3s, %d %3s %d %d:%d:%d %3s %c",weekday,&day,month,&year,&hour,&minute,&second,zone,&extra)!=8 || strcmp(zone,"GMT"))return false;
+    const char *months[]={"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"};
+    const char *weekdays[]={"Mon","Tue","Wed","Thu","Fri","Sat","Sun"};
+    int w=0;while(w<7 && strcmp(weekday,weekdays[w]))w++;if(w==7)return false;
+    int m=0;while(m<12 && strcmp(month,months[m]))m++;
+    if(m==12 || year<2023 || year>2100 || hour<0 || hour>23 || minute<0 || minute>59 || second<0 || second>59)return false;
+    bool leap=year%4==0 && (year%100!=0 || year%400==0);
+    const int days[]={31,28,31,30,31,30,31,31,30,31,30,31};
+    if(day<1 || day>days[m]+(m==1 && leap))return false;
+    int64_t total=0;
+    for(int y=1970;y<year;y++)total+=365+(y%4==0 && (y%100!=0 || y%400==0));
+    for(int i=0;i<m;i++)total+=days[i]+(i==1 && leap);
+    *epoch=(total+day-1)*86400+hour*3600+minute*60+second;return true;
+}
+
 const char assistant_system_prompt[]=
     "你是设备上的中文语音助手。用户消息来自语音识别，可能无标点、漏字，或出现同音、近音的错误转录。"
     "请结合当前对话和合理的口语语义理解用户意图，不要机械地照字面解释明显的谐音错误，"
@@ -13,6 +31,7 @@ const char assistant_system_prompt[]=
     "不要使用Markdown、列表、表格、表情或长篇解释。允许回答知识、事实、天气、新闻等查询请求；"
     "如果服务端提供联网搜索、资料检索或其他查询能力，可以按需要主动使用，不要一概拒绝查询。"
     "涉及实时或可能变化的信息时，优先根据实际查询结果回答；没有可用的实时查询能力或查询失败时，"
+    "今天、明天、后天等相对日期以本轮设备时钟为准，不能使用历史对话的日期当作今天。地点和相对日期已明确时不要重复要求用户提供日期。"
     "简短说明未能实时核实，可以提供已知信息或询问必要条件，但不能编造查询结果。"
     "没有实际执行的查询、设备控制或外部操作，不要声称已经完成。"
     "需要联网查询时调用web_search；控制RGB灯时调用rgb_control。设备状态快照中的mode和颜色是设置，frame_rgb仅为瞬时输出，闪烁暗相不是关闭。周期越小闪得越快，快慢调整延续当前模式和颜色，未指定时长就持续到下一条指令。"

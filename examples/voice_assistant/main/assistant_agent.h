@@ -14,6 +14,9 @@ typedef struct {
     bool semantic_routing;
     cJSON *(*device_state)(void *);
     void (*decision)(const char *kind,const char *tool,bool explicit_function,void *);
+    bool (*clock_context)(char *text,size_t capacity,void *);
 } assistant_agent_io_t;
+/* Collect only validated citation URLs; text alone is not search evidence. */
+bool assistant_search_evidence(const cJSON *response,cJSON *sources);
 bool assistant_agent_run(const assistant_config_t *,const assistant_options_t *,assistant_history_t *,
                          const char *,char *,size_t,char *,size_t,cJSON **,const assistant_agent_io_t *);
