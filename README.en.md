@@ -15,6 +15,8 @@ LingASR converts microphone audio into Chinese text locally on ESP32-S3. Recogni
 
 LingASR Preview is distributed as a precompiled SDK with INT8 deployment resources. Personal noncommercial projects, education/research and internal corporate evaluation are free under the included license. Examples and integration files are MIT; the inference library and models have a separate license. See [Licensing](#licensing).
 
+**Latest ready-to-flash assistant:** [LingASR 1.4.0 + LingTTS SDK 0.4.0 (demo3)](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo3), with a single shared pruned dictionary, search evidence checks, public time synchronization and Wi-Fi compatibility fixes. See the [firmware and flashing guide](docs/ASSISTANT-FIRMWARE.md) (Chinese). The development SDK remains 0.1.0-preview.2.
+
 ## What you can build
 
 - **Local transcription:** 16 kHz mono audio to punctuated Chinese text for an LCD or your application.
@@ -25,7 +27,7 @@ LingASR Preview is distributed as a precompiled SDK with INT8 deployment resourc
 
 Use an ESP32-S3 N16R8, an INMP441 microphone, a MAX98357A amplifier and a speaker. The complete assistant also uses an ST7789 240×240 LCD and a WS2812 RGB LED by default. See [hardware and wiring](docs/HARDWARE.md).
 
-1. Download `lingasr-preview-assistant-0.1.0-preview.2-n16r8.tar.gz` from [Releases](https://github.com/LingCoreX-AI/LingASR/releases) and extract it.
+1. Download and extract the [latest assistant firmware ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo3/lingasr-assistant-1.4.0-demo3-n16r8.zip). The [release page](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo3) also provides a tar.gz and SHA256 checksum files.
 2. Flash the board:
 
    ```bash
@@ -38,7 +40,7 @@ Use an ESP32-S3 N16R8, an INMP441 microphone, a MAX98357A amplifier and a speake
 4. In connection settings, scan for or enter your Wi-Fi network. Set the LLM Base URL, Model ID and API Key. Multiple Wi-Fi networks can be saved and selected automatically when available.
 5. Once connected, the LCD shows the ready message. The microphone takes about eight seconds to warm up after startup. Speak to see a transcript, receive an LLM response and hear it through local TTS. Listening resumes after playback. Default playback volume is 50%.
 
-Press BOOT briefly to pause/resume listening; hold it for about two seconds to enter hotspot configuration. RST restarts the board and retains configuration in NVS. The configuration page has no user authentication and is intended for a trusted local network.
+Press BOOT briefly to pause/resume listening; hold it for about two seconds to enter hotspot configuration. RST restarts the board and retains configuration in NVS. Configured devices prioritize station mode; use the device's displayed LAN address to access the configuration page, or hold BOOT for hotspot configuration. Upgrading older firmware requires all nine images and the new partition table; do not mix old model resources. The configuration page has no user authentication and is intended for a trusted local network.
 
 ## Use it in your project
 
@@ -76,6 +78,8 @@ The configuration page has three tabs:
 ASR and TTS run locally. LLM conversations and search require internet access. The example sends transcripts, conversation and tool data to configured endpoints; it does not upload raw audio.
 
 ## Specifications
+
+This table describes Preview SDK 0.1.0-preview.2. See the [firmware guide](docs/ASSISTANT-FIRMWARE.md) for the separately released 1.4.0 assistant and its shared dictionary.
 
 | Item | Specification |
 |---|---|
