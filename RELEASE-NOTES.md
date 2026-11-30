@@ -1,10 +1,13 @@
-# 助手体验固件 1.4.0-demo3（2026-11-30）
+# 助手体验固件 1.4.0-demo4
 
-- 更新到LingASR 1.4.0和LingTTS SDK 0.4.0（中文1.1.1、前端1.0.1）。ASR/TTS共享一份551,530B裁剪词典。
-- 搜索必须取得本次来源证据；失败不会作为成功交给最终回复。补充国内NTP/HTTPS校时，时间未就绪仍继续搜索。
-- JSON放PSRAM，已配置时优先STA，关闭AMPDU聚合收发以适配演示中遇到的AP兼容性问题。
-- 提供完整九镜像、刷写脚本和ZIP/tar.gz校验文件。[下载与说明](docs/ASSISTANT-FIRMWARE.md)。
-- 本次发布独立助手体验固件，公开开发SDK仍为0.1.0-preview.2。
+- LingASR 1.4.0 + LingTTS SDK 0.4.0，ASR/TTS共用裁剪词典。
+- 支持本地中文识别、联网对话与搜索、RGB灯控、自定义HTTP工具及对话记忆。
+- 支持文字和语音澄清，配置页可查看识别结果和回复。
+- 提供ZIP、tar.gz和刷写脚本；[下载与使用说明](docs/ASSISTANT-FIRMWARE.md)。
+
+# 助手体验固件 1.4.0-demo3
+
+LingASR 1.4.0与LingTTS SDK 0.4.0配套助手固件，采用共享裁剪词典，支持Wi-Fi配置和本地语音播报。
 
 # LingASR Preview 0.1.0-preview.2
 

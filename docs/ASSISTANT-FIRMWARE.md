@@ -1,20 +1,25 @@
-# LingASR 1.4.0 + LingTTS 0.4.0 助手体验固件
+# LingASR 语音助手体验固件
 
-ESP32-S3 N16R8：本地中文语音识别 → 在线 LLM → 本地语音播报。
+在 ESP32-S3 上完成本地中文识别、在线 LLM 对话和本地语音播报，支持联网搜索、RGB 灯控及自定义 HTTP 工具。
 
-- 应用：`1.4.0-assistant-tts0.4.0.demo3`。
-- ASR：LingASR 1.4.0 的板端 INT8 部署版本，WebRTC VAD。
-- TTS：LingTTS SDK 0.4.0，中文模型1.1.1、前端1.0.1，保留中文式 A–Z 读法。
-- ASR/TTS 共用一份551,530 B裁剪词典。冻结模型的完整词典FP32评测指标不直接适用于本固件。
-- ESP-IDF v5.5.6；需要16 MiB Flash、8 MiB八线PSRAM。GPIO和配件见 [接线说明](HARDWARE.md)。
+| 项目 | 版本或要求 |
+| --- | --- |
+| 固件 | 1.4.0-demo4 |
+| 语音识别 | LingASR 1.4.0 |
+| 语音合成 | LingTTS SDK 0.4.0，中文模型1.1.1、前端1.0.1 |
+| 开发板 | ESP32-S3 N16R8：16 MiB Flash、8 MiB八线PSRAM |
 
-这是可直接烧录的助手体验包。公开的 Preview SDK 0.1.0-preview.2 仍是独立的接入开发包；用该SDK重新编译旧示例不会自动得到此1.4.0体验固件。
+ASR 与 TTS 共用一份裁剪词典。识别和播报在本地运行；LLM 对话及搜索需要联网。此包可直接烧录，无需安装 ESP-IDF。
 
-下载：[ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo3/lingasr-assistant-1.4.0-demo3-n16r8.zip) · [发布页与tar.gz](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo3)。
+下载：[ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo4/lingasr-assistant-1.4.0-demo4-n16r8.zip) · [发布页与tar.gz](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4)。
+
+## 准备硬件
+
+需要 INMP441 麦克风、MAX98357A 功放、扬声器、ST7789 240×240 LCD 和 WS2812 RGB。按 [硬件接线说明](HARDWARE.md) 连接，并使用供电稳定的数据 USB 线。
 
 ## 烧录
 
-先按接线说明连接 INMP441、MAX98357A、扬声器、ST7789和RGB。安装Python并进入本包目录：
+安装 Python，解压下载包，在解压目录运行：
 
 ```bash
 python -m pip install esptool==4.12.0
@@ -22,28 +27,25 @@ python flash.py --port COM5 --dry-run
 python flash.py --port COM5
 ```
 
-Linux/WSL将COM5替换为实际串口，如 `/dev/ttyUSB0`。原生Windows使用COM串口；WSL应使用已映射的Linux串口。
+COM5 为示例，请替换为实际串口；Linux/WSL 可使用 `/dev/ttyUSB0`。脚本校验文件后，输入 YES 确认烧录。
 
-脚本先校验全部文件，再要求输入YES确认；`--yes`供已确认的自动化刷写使用。下载包另附SHA256校验文件。
+**升级旧版助手请完整刷入本包，不能只刷应用并混用旧模型。** 烧录脚本不整片擦除，不写入 NVS、PHY 或设备授权区；跨项目使用前建议备份原设备。本固件不支持 OTA。
 
-**升级旧助手时，请使用本包的全部九个镜像及新分区表。** 新版模型与共享词典分区布局不同，不能只刷app并混用旧资源。脚本不执行整片擦除，不写入NVS、PHY或设备授权分区；会替换应用、分区表及列出的模型资源。跨项目或其他分区布局升级前，请自行备份原设备，旧配置兼容性不作保证。固件不提供OTA。
+## 联网与使用
 
-## 联网与体验
+1. 新设备上电后，连接热点 **LingASR-Assistant**，密码 **lingasr1234**，打开 <http://192.168.4.1/>。
+2. 在“连接设置”中配置 **2.4GHz Wi-Fi**，以及 LLM 的 **Base URL、Model ID、API Key**。支持兼容 Chat Completions 的接口，可保存多个 Wi-Fi。
+3. 保存后，设备自动连接已有网络。通过屏幕或串口显示的局域网 IP 访问配置页；需要重新开启配置热点时，长按 BOOT 约两秒。
+4. 麦克风预热约八秒，显示 ready 后即可说话。等待识别、回复和播报结束，再开始下一轮。
 
-1. 新设备上电后，连接热点 `LingASR-Assistant`，密码 `lingasr1234`，浏览器打开 <http://192.168.4.1/>。
-2. 在“连接设置”中配置2.4GHz Wi-Fi和LLM的Base URL、Model ID、API Key。可保存多个Wi-Fi网络。
-3. 配置完整后优先连接已有Wi-Fi并使用STA模式。此时通过屏幕或串口显示的局域网IP访问页面。需要重新配置时，长按BOOT约两秒进入热点配置模式。
-4. 麦克风约八秒预热后显示ready。说话后等待识别、回复及播报结束，再开始下一轮。短按BOOT暂停/继续，RST重启并保留设置。
-5. 网页“文字测试”可以单独检查LLM和播报；“工具”支持RGB、自定义HTTP请求及服务商原生搜索。
+- **对话**：查看识别文字与回复，使用“文字测试”检查 LLM 和播报，管理记忆。
+- **工具**：配置 RGB 灯控、搜索及最多四个自定义 GET/POST HTTP 工具。
+- **BOOT 短按**：暂停/继续；**RST**：重启，保留已保存的配置。
 
-DeepSeek原生搜索需要所选服务商和模型支持 `deepseek_web_search`；普通Chat Completions接口不会自动获得搜索能力。搜索须返回本次请求的有效来源证据；HTTP200但没有来源的拒答不算搜索成功。没有完成的必需工具调用会明确报错。
-
-固件使用阿里云NTP，并在时钟未就绪时尽力通过苏宁公开HTTPS接口的Date响应头校时。日期用于理解“今天/明天”；校时失败仍继续搜索，DeepSeek搜索没有客户端日期必填要求。
-
-此版本将JSON分配迁到PSRAM，并关闭Wi-Fi AMPDU聚合收发以适配演示中遇到的AP兼容性问题。关闭聚合可能降低峰值吞吐。实际完整助手冷启动后90秒HTTP81/81次成功、断开0、分配失败0，并完成天气搜索播报和麦克风识别对话；这不代表所有AP或长期运行都已经覆盖。
+指令不明确时，助手可用文字和语音询问或说明。联网搜索需要所选 LLM 服务商和模型支持原生搜索，普通 Chat Completions 接口不会自动获得搜索能力。
 
 ## 隐私与许可
 
-本包不包含用户Wi-Fi密码、API Key、NVS或设备Flash备份。ASR/TTS在本地运行；转写文字、对话及工具数据会发送至用户配置的LLM/HTTP服务。国内校时服务会收到普通网络请求，不接收转写或对话。配置服务无用户鉴权，仅在可信网络使用。
+下载包不包含用户 Wi-Fi、LLM 配置、API Key 或设备备份。每台设备需自行配置，设置保存在该设备上。对话和工具请求会发送至用户配置的服务；配置页面无用户鉴权，仅在可信网络使用。
 
-烧录脚本等公开接入代码采用MIT；ASR核心及部署资源适用LingASR Preview License 1.0，LingTTS核心及资源适用LingTTS Community License 1.0。个人非商业、教学研究及企业内部研发评估免费，商业使用需书面授权。见 [LICENSE.md](../LICENSE.md)、[NOTICE](NOTICE)、licenses/ 和 third-party-licenses/。
+公开接入代码采用 MIT。LingASR 核心及部署资源适用 LingASR Preview License 1.0，LingTTS 核心及资源适用 LingTTS Community License 1.0。个人非商业、教学研究及企业内部研发评估免费，商业使用需书面授权。详见 [LICENSE.md](../LICENSE.md)、[NOTICE](NOTICE)、licenses/ 和 third-party-licenses/。

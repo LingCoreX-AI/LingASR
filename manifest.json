@@ -14,10 +14,10 @@
     ".gitignore": "075d99fc11473c832d2eae554ec0e510ca5eedd1c8ad1050e668088713e17803",
     "LICENSE.md": "b06d057873cc16230cc5f79788b703782a91e172378b69b61fecba4c70a5a762",
     "NOTICE": "48da3bcc93ff52bb0310706ab02f1aba4dd89bdecbad4b75fc2b50f1a79875e7",
-    "README.en.md": "063a7afd0bcca2b4031c4bb7f9817aba8ef158d9e4e3653232417c90adf8738a",
-    "README.md": "5f86bc7a318c8575a218ad51a62ca83f018b6cdabd8ee9f7ee9f31c8cb8c5574",
+    "README.en.md": "9765a58bca3756448c1fd462414d5ede0f63a7a87ded186eefb02547d77a0310",
+    "README.md": "441d4c0a68f6c7b0db2dea35a678bca2c4d753826f723a463058cb88dfb7cec6",
     "RELEASE-BODY.md": "249df82d3d7068041352aa35c53b022308cfa17917a69d03802bd8aacd38474e",
-    "RELEASE-NOTES.md": "758250a3d2d2c8aee9fe7d3bb76b9cb74c22921cabab9916b4de2b0115385770",
+    "RELEASE-NOTES.md": "fd17fe88007092f96fe15c004449932a691c84ecd5767eeb49a6ce29a5ae131f",
     "assets/asr/LICENSE.md": "2ddab18bdadf3461eff147e8e9b0d92453378c751cc6ace9c94bcbee059065a9",
     "assets/tts/LICENSE.md": "4a816401a0bc0d39b6a085afe29820cd3789c8ec7244ab6265325fc791a60e06",
     "components/lingasr/CMakeLists.txt": "eeb46d8d96091a6d1cc98cfb45815ec873ffc9e6d65816d765c151b2b3816483",
@@ -94,14 +94,14 @@
     "licenses/esp-nn.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "licenses/webrtc-vad.txt": "c652961f6c92f978ebe4acea6b8b68d4d2d777bd0a1df130c9deffca12d482cd",
     "tools/get-sdk.py": "f530f77ef6656319be4e90dcfd032b2d147a71506633e5522a3e245aa8036c57",
-    "docs/ASSISTANT-FIRMWARE.md": "0f83ca09f27fd315f103627e1d182b90684b8391481ea10b9f551fefc593335b"
+    "docs/ASSISTANT-FIRMWARE.md": "fbbdacc4bfb2a1026e7fd5b48565c80d75a15dfd69ad07fe2df195106e5d24b8"
   },
   "assistant_firmware": {
-    "version": "1.4.0-assistant-tts0.4.0.demo3",
+    "version": "1.4.0-assistant-tts0.4.0.demo4",
     "asr": "1.4.0",
     "tts_sdk": "0.4.0",
     "shared_pruned_dictionary_bytes": 551530,
-    "release_url": "https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo3",
-    "application_sha256": "303e640e475dc0cd382101b41810ed66f216deb6a5d18b565f7fc0ed415db7a7"
+    "release_url": "https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4",
+    "application_sha256": "73bbab71748a3912d69b922855a6b37fafac48aff1f35c97bb4f82c4c330fb6e"
   }
 }
