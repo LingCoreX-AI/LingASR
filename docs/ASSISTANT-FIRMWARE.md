@@ -2,7 +2,7 @@
 
 ESP32-S3 N16R8：本地中文语音识别 → 在线 LLM → 本地语音播报。
 
-- 应用：`1.4.0-assistant-tts0.4.0.demo4`。
+- 应用：`1.4.0-assistant-tts0.4.0.demo3`。
 - ASR：LingASR 1.4.0 的板端 INT8 部署版本，WebRTC VAD。
 - TTS：LingTTS SDK 0.4.0，中文模型1.1.1、前端1.0.1，保留中文式 A–Z 读法。
 - ASR/TTS 共用一份551,530 B裁剪词典。冻结模型的完整词典FP32评测指标不直接适用于本固件。
@@ -10,7 +10,7 @@ ESP32-S3 N16R8：本地中文语音识别 → 在线 LLM → 本地语音播报�
 
 这是可直接烧录的助手体验包。公开的 Preview SDK 0.1.0-preview.2 仍是独立的接入开发包；用该SDK重新编译旧示例不会自动得到此1.4.0体验固件。
 
-下载：[ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo4/lingasr-assistant-1.4.0-demo4-n16r8.zip) · [发布页与tar.gz](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4)。
+下载：[ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo3/lingasr-assistant-1.4.0-demo3-n16r8.zip) · [发布页与tar.gz](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo3)。
 
 ## 烧录
 
@@ -40,9 +40,7 @@ DeepSeek原生搜索需要所选服务商和模型支持 `deepseek_web_search`�
 
 固件使用阿里云NTP，并在时钟未就绪时尽力通过苏宁公开HTTPS接口的Date响应头校时。日期用于理解“今天/明天”；校时失败仍继续搜索，DeepSeek搜索没有客户端日期必填要求。
 
-demo4增加语义决策失败后的文字回复：禁用全部工具，只尝试一次文字解释或澄清；若返回仍为空、被截断、夹带工具调用或请求失败，使用固定的简短说明。回复明确本轮没有执行操作，不会将无效决策变成设备动作或记忆写入。无效响应与取消等路径通过脚本场景验证。
-
-此版本将JSON分配迁到PSRAM，并关闭Wi-Fi AMPDU聚合收发以适配演示中遇到的AP兼容性问题。关闭聚合可能降低峰值吞吐。实际完整助手冷启动后90秒HTTP81/81次成功、断开0、分配失败0，并完成普通问答、澄清、天气搜索播报和麦克风识别对话；这不代表所有AP或长期运行都已经覆盖。
+此版本将JSON分配迁到PSRAM，并关闭Wi-Fi AMPDU聚合收发以适配演示中遇到的AP兼容性问题。关闭聚合可能降低峰值吞吐。实际完整助手冷启动后90秒HTTP81/81次成功、断开0、分配失败0，并完成天气搜索播报和麦克风识别对话；这不代表所有AP或长期运行都已经覆盖。
 
 ## 隐私与许可
 
