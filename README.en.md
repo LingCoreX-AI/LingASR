@@ -15,7 +15,7 @@ LingASR converts microphone audio into Chinese text locally on ESP32-S3. Recogni
 
 LingASR Preview is distributed as a precompiled SDK with INT8 deployment resources. Personal noncommercial projects, education/research and internal corporate evaluation are free under the included license. Examples and integration files are MIT; the inference library and models have a separate license. See [Licensing](#licensing).
 
-**Latest ready-to-flash assistant:** [LingASR 1.4.0 + LingTTS SDK 0.4.0 (demo3)](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo3), with a single shared pruned dictionary, search evidence checks, public time synchronization and Wi-Fi compatibility fixes. See the [firmware and flashing guide](docs/ASSISTANT-FIRMWARE.md) (Chinese). The development SDK remains 0.1.0-preview.2.
+**Latest ready-to-flash assistant:** [LingASR 1.4.0 + LingTTS SDK 0.4.0 (demo4)](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4), with a single shared pruned dictionary, text replies after invalid semantic decisions, search evidence checks, public time synchronization and Wi-Fi compatibility fixes. See the [firmware and flashing guide](docs/ASSISTANT-FIRMWARE.md) (Chinese). The development SDK remains 0.1.0-preview.2.
 
 ## What you can build
 
@@ -27,7 +27,7 @@ LingASR Preview is distributed as a precompiled SDK with INT8 deployment resourc
 
 Use an ESP32-S3 N16R8, an INMP441 microphone, a MAX98357A amplifier and a speaker. The complete assistant also uses an ST7789 240×240 LCD and a WS2812 RGB LED by default. See [hardware and wiring](docs/HARDWARE.md).
 
-1. Download and extract the [latest assistant firmware ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo3/lingasr-assistant-1.4.0-demo3-n16r8.zip). The [release page](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo3) also provides a tar.gz and SHA256 checksum files.
+1. Download and extract the [latest assistant firmware ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo4/lingasr-assistant-1.4.0-demo4-n16r8.zip). The [release page](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4) also provides a tar.gz and SHA256 checksum files.
 2. Flash the board:
 
    ```bash

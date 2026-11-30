@@ -15,7 +15,7 @@ LingASR 是一款面向端侧的中文语音识别模型，在 ESP32-S3 上将�
 
 LingASR Preview 通过预编译 SDK 和 INT8 部署资源分发。个人非商业项目、教学研究及公司内部研发评估免费；示例代码 MIT，核心库和模型适用独立许可，见[授权](#授权)。
 
-**最新助手体验固件：** [LingASR 1.4.0 + LingTTS SDK 0.4.0（demo3）](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo3)，ASR/TTS共用单份裁剪词典，包含搜索结果校验、国内校时和Wi-Fi兼容性修复。见[固件与刷写说明](docs/ASSISTANT-FIRMWARE.md)。Preview SDK开发包仍为0.1.0-preview.2。
+**最新助手体验固件：** [LingASR 1.4.0 + LingTTS SDK 0.4.0（demo4）](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4)，ASR/TTS共用单份裁剪词典，新增无效语义决策的文字回复，保留搜索结果校验、国内校时和Wi-Fi兼容性修复。见[固件与刷写说明](docs/ASSISTANT-FIRMWARE.md)。Preview SDK开发包仍为0.1.0-preview.2。
 
 ## 可以做什么
 
@@ -27,7 +27,7 @@ LingASR Preview 通过预编译 SDK 和 INT8 部署资源分发。个人非商�
 
 需要 ESP32-S3 N16R8 开发板、INMP441 麦克风、MAX98357A 功放和喇叭。完整助手默认接有 ST7789 240×240 LCD 及 WS2812 RGB，接线见[硬件说明](docs/HARDWARE.md)。
 
-1. 下载[最新助手体验固件 ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo3/lingasr-assistant-1.4.0-demo3-n16r8.zip)并解压，也可在[对应发布页](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo3)下载tar.gz及SHA256校验文件。
+1. 下载[最新助手体验固件 ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo4/lingasr-assistant-1.4.0-demo4-n16r8.zip)并解压，也可在[对应发布页](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4)下载tar.gz及SHA256校验文件。
 2. 烧录：
 
    ```bash
