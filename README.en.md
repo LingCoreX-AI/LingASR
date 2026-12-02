@@ -108,7 +108,7 @@ Background noise, distant speech and microphone installation affect detection an
 
 ## Community projects
 
-Explore [LingCoreX Community](https://github.com/LingCoreX-AI/community) for board ports, applications and combined LingASR + LingTTS projects, or share your own.
+Share board ports, applications and other projects in [LingCoreX Community](https://github.com/LingCoreX-AI/community).
 
 Community contribution: [fully offline voice Q&A about UNIHIKER K10 device specifications](https://github.com/LingCoreX-AI/community/blob/main/cases/unihiker-k10.md), shared by [rockets-cn](https://github.com/rockets-cn). The case links to the upstream project and technical discussion.
 
