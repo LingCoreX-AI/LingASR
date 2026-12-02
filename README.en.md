@@ -106,6 +106,12 @@ This table describes Preview SDK 0.1.0-preview.2. See the [firmware guide](docs/
 
 Background noise, distant speech and microphone installation affect detection and segmentation. See [hardware and wiring](docs/HARDWARE.md) for display and amplifier settings.
 
+## Community projects
+
+Explore [LingCoreX Community](https://github.com/LingCoreX-AI/community) for board ports, applications and combined LingASR + LingTTS projects, or share your own.
+
+Community contribution: [fully offline voice Q&A about UNIHIKER K10 device specifications](https://github.com/LingCoreX-AI/community/blob/main/cases/unihiker-k10.md), shared by [rockets-cn](https://github.com/rockets-cn). The case links to the upstream project and technical discussion.
+
 ## Licensing
 
 | Content | License |
