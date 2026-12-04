@@ -8,3 +8,10 @@ __pycache__/
 components/*/lib/
 assets/**/*.bin
 assistant-deps/
+
+# Generated SDK dependencies and Python caches
+__pycache__/
+*.pyc
+assistant-deps/
+components/*/lib/
+assets/**/*.bin

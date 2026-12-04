@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """MIT. Install the version-pinned assistant components and resources (Python 3.12+)."""
 import argparse,hashlib,pathlib,re,shutil,tarfile,tempfile,urllib.request
-VERSION='1.4.0-demo4'
-ARCHIVE_SHA256='1710aeb538ccfadb2868c9896561dcd51a68b228387117aafab8d8c59b131719'
+from lingasr_install import install_payload
+VERSION='1.4.0-demo5'
+ARCHIVE_SHA256='d81fd88e85d9281a7211d6efd115c0aada01bcc8afbb52757cc2178c02b28774'
 REPOSITORY='LingCoreX-AI/LingASR'
 NAME=f'lingasr-assistant-{VERSION}-deps'
 
@@ -38,8 +39,7 @@ def main():
             if not path.is_relative_to(sdk) or hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
                 raise ValueError('SDK file checksum mismatch')
         destination=args.destination.resolve();destination.mkdir(parents=True,exist_ok=True)
-        for folder in ['components','assets','licenses']:
-            shutil.copytree(sdk/folder,destination/folder,dirs_exist_ok=True)
+        install_payload(sdk,destination)
         for name in ['manifest.json','SHA256SUMS','LICENSE.md','NOTICE']:
             shutil.copyfile(sdk/name,destination/name)
         print(f'Installed LingASR assistant {VERSION} dependencies in {destination}')

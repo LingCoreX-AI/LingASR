@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-set(PROJECT_VER "1.4.0-assistant-tts0.4.0.demo4")
+set(PROJECT_VER "1.4.0-assistant-tts0.5.0.demo5")
 set(ASSISTANT_DEPS_DIR "${CMAKE_CURRENT_LIST_DIR}/../../assistant-deps" CACHE PATH "Assistant components and model resources")
 if(NOT EXISTS "${ASSISTANT_DEPS_DIR}/components/lingasr/lib/esp32s3/liblingasr.a")
     message(FATAL_ERROR "Run python tools/get-assistant-deps.py from the repository root first")

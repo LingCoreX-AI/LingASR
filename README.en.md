@@ -15,7 +15,9 @@ LingASR converts microphone audio into Chinese text locally on ESP32-S3. Recogni
 
 LingASR Preview is distributed as a precompiled SDK with INT8 deployment resources. Personal noncommercial projects, education/research and internal corporate evaluation are free under the included license. Examples and integration files are MIT; the inference library and models have a separate license. See [Licensing](#licensing).
 
-**Latest ready-to-flash assistant:** [LingASR 1.4.0 + LingTTS SDK 0.4.0 (demo4)](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4) supports local transcription, online conversation and search, RGB control and local speech output. See the [wiring, flashing and usage guide](docs/ASSISTANT-FIRMWARE.md) (Chinese).
+**Latest ready-to-flash assistant:** [LingASR 1.4.0 + LingTTS SDK 0.5.0 (demo5)](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo5) supports local transcription, online conversation and search, RGB control and local speech output. See the [wiring, flashing and usage guide](docs/ASSISTANT-FIRMWARE.md) (Chinese).
+
+Current recognition SDK: [0.2.0-preview.1](https://github.com/LingCoreX-AI/LingASR/releases/tag/v0.2.0-preview.1). The SDK contains ASR resources and the microphone example; the complete assistant uses its separate dependency package.
 
 ## What you can build
 
@@ -27,7 +29,7 @@ LingASR Preview is distributed as a precompiled SDK with INT8 deployment resourc
 
 Use an ESP32-S3 N16R8, an INMP441 microphone, a MAX98357A amplifier and a speaker. The complete assistant also uses an ST7789 240×240 LCD and a WS2812 RGB LED by default. See [hardware and wiring](docs/HARDWARE.md).
 
-1. Download and extract the [latest assistant firmware ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo4/lingasr-assistant-1.4.0-demo4-n16r8.zip). The [release page](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4) also provides a tar.gz and SHA256 checksum files.
+1. Download and extract the [latest assistant firmware ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo5/lingasr-assistant-1.4.0-demo5-n16r8.zip). The [release page](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo5) also provides a tar.gz and SHA256 checksum files.
 2. Flash the board:
 
    ```bash
@@ -52,7 +54,7 @@ idf.py -C examples/voice_assistant -B build/voice_assistant build
 idf.py -C examples/voice_assistant -B build/voice_assistant -p COM5 flash monitor
 ```
 
-The installer downloads the matching precompiled components and models for LingASR 1.4.0 and LingTTS SDK 0.4.0 with a shared pruned dictionary. See the [application guide](examples/voice_assistant/README.md) (Chinese) for wiring and configuration.
+The installer downloads the matching precompiled components and models for LingASR 1.4.0 and LingTTS SDK 0.5.0 with a shared pruned dictionary. See the [application guide](examples/voice_assistant/README.md) (Chinese) for wiring and configuration.
 
 ## Use it in your project
 
@@ -64,7 +66,7 @@ After cloning, use Python 3.12+ to download the pinned SDK and verify its SHA-25
 python tools/get-sdk.py
 ```
 
-Alternatively, download and extract `lingasr-preview-sdk-0.1.0-preview.2.tar.gz` from [Releases](https://github.com/LingCoreX-AI/LingASR/releases). It already contains the required components and resources.
+Alternatively, download and extract `lingasr-preview-sdk-0.2.0-preview.1.tar.gz` from [Releases](https://github.com/LingCoreX-AI/LingASR/releases). It already contains the required components and resources.
 
 With **ESP-IDF v5.5.6** configured, build the offline microphone example:
 
@@ -91,7 +93,7 @@ ASR and TTS run locally. LLM conversations and search require internet access. T
 
 ## Specifications
 
-This table describes Preview SDK 0.1.0-preview.2. See the [firmware guide](docs/ASSISTANT-FIRMWARE.md) for the separately released 1.4.0 assistant and its shared dictionary.
+This table describes Preview SDK 0.2.0-preview.1. See the [firmware guide](docs/ASSISTANT-FIRMWARE.md) for the separately released 1.4.0 assistant and its shared dictionary.
 
 | Item | Specification |
 |---|---|
@@ -102,7 +104,7 @@ This table describes Preview SDK 0.1.0-preview.2. See the [firmware guide](docs/
 | Recognition | Segmented batch inference, up to eight seconds per segment |
 | Voice detection | WebRTC VAD with an adaptive energy gate; seeks a suitable pause after four seconds, with protection cuts and joining when needed |
 | ASR deployment resources | Approximately 11.94 MB, including recognition, frontend and decoding resources |
-| Assistant components | LingASR Preview, LingTTS 0.2.0-rc2 and a user-configured online LLM |
+| Assistant components | LingASR Preview, LingTTS 0.5.0 and a user-configured online LLM |
 
 Background noise, distant speech and microphone installation affect detection and segmentation. See [hardware and wiring](docs/HARDWARE.md) for display and amplifier settings.
 

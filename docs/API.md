@@ -28,7 +28,7 @@ if (status == LINGASR_OK) {
 
 `lingasr_audio_queue.h` 是应用侧四槽音频队列协议；调用方分配缓冲区并加锁，详见助手示例。应用可自行接入 I2S、麦克风、显示和网络，识别库本身不依赖 Wi-Fi 或 LLM。
 
-ABI 版本 1，public version 0.1.0-preview.2。Preview 阶段接口及资源格式可能随版本变化，升级时应成套更新库、资源和公开头文件。
+ABI 版本 1，public version 0.2.0-preview.1。Preview 阶段接口及资源格式可能随版本变化，升级时应成套更新库、资源和公开头文件。
 
 ## 单核与双核推理
 
@@ -116,3 +116,5 @@ if (event == LINGASR_CAPTURE_READY) {
 助手示例的 `GET /api/status` 返回 `heap.internal` 和 `heap.psram`，分别提供以字节计的堆总容量、当前空闲量、历史低水位和最大连续空闲块：`total_bytes`、`free_bytes`、`minimum_free_bytes`、`largest_free_block_bytes`。内部堆统计使用 `MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT`；PSRAM 使用 `MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT`。这些读数描述运行期可分配内存，与 Flash 分区剩余容量不同。
 
 状态中的 `clock_required` 表示当前构建是否要求校时；它由证书日期检查配置决定。为 `false` 时，`clock_ready=false` 不妨碍 LLM 请求。证书链和主机名检查沿用 TLS 配置。堆的 `minimum_free_bytes` 为分配器历史统计，结合 `free_bytes` 的运行期采样评估余量。
+
+`lingasr_build_fingerprint()` 返回当前库的只读构建标识，可随版本信息用于问题定位。

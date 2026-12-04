@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """MIT. Install the version-pinned release SDK components and assets (Python 3.12+)."""
 import argparse,hashlib,pathlib,re,shutil,tarfile,tempfile,urllib.request
-VERSION='0.1.0-preview.2'
+from lingasr_install import install_payload
+VERSION='0.2.0-preview.1'
+ARCHIVE_SHA256='63c6a126a7f16df8945b9612ed1bc7d414725b3e001a8198b8fc5f7c8b2ea386'
 REPOSITORY='LingCoreX-AI/LingASR'
 NAME=f'lingasr-preview-sdk-{VERSION}'
 
@@ -23,7 +25,7 @@ def main():
         parts=checksum.strip().split()
         if len(parts)!=2 or not re.fullmatch('[0-9a-f]{64}',parts[0]) or parts[1]!=NAME+'.tar.gz':
             raise ValueError('Invalid release checksum record')
-        if hashlib.sha256(archive.read_bytes()).hexdigest()!=parts[0]:raise ValueError('SDK archive checksum mismatch')
+        if parts[0]!=ARCHIVE_SHA256 or hashlib.sha256(archive.read_bytes()).hexdigest()!=ARCHIVE_SHA256:raise ValueError('SDK archive checksum mismatch')
         unpack=temp/'unpacked';unpack.mkdir()
         with tarfile.open(archive) as tar:
             for item in tar.getmembers():
@@ -37,7 +39,6 @@ def main():
             if not path.is_relative_to(sdk) or hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
                 raise ValueError('SDK file checksum mismatch')
         destination=args.destination.resolve();destination.mkdir(parents=True,exist_ok=True)
-        for folder in ['components','assets','licenses']:
-            shutil.copytree(sdk/folder,destination/folder,dirs_exist_ok=True)
+        install_payload(sdk,destination)
         print(f'Installed LingASR Preview {VERSION} SDK components and assets in {destination}')
 if __name__=='__main__':main()

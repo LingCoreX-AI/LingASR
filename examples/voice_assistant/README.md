@@ -1,6 +1,6 @@
 # LingASR 语音助手
 
-应用版本 demo4：LingASR 1.4.0 + LingTTS SDK 0.4.0，适用于 ESP32-S3 N16R8。支持本地识别与播报、在线对话、联网搜索、RGB灯控和自定义HTTP工具。
+应用版本 demo5：LingASR 1.4.0 + LingTTS SDK 0.5.0，适用于 ESP32-S3 N16R8。支持本地识别与播报、在线对话、联网搜索、RGB灯控和自定义HTTP工具。
 
 ## 构建与烧录
 

@@ -6,7 +6,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define LINGASR_VERSION "0.1.0-preview.2"
+#define LINGASR_VERSION "0.2.0-preview.1"
 #define LINGASR_ABI_VERSION 1
 #define LINGASR_SAMPLE_RATE 16000
 #define LINGASR_MAX_SAMPLES 128000
@@ -43,6 +43,8 @@ typedef struct {
     size_t activation_bytes,workspace_bytes,decoder_bytes,pcm_bytes;
 } lingasr_memory_t;
 const char *lingasr_version(void);
+/* Read-only identifier for the loaded library build. */
+const char *lingasr_build_fingerprint(void);
 void lingasr_default_config(lingasr_config_t *config);
 /* One engine per process. Requires ESP32-S3 + octal PSRAM; resources are hash-verified. */
 lingasr_status_t lingasr_create(const lingasr_config_t *config,lingasr_engine_t **engine);

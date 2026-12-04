@@ -15,7 +15,9 @@ LingASR 是一款面向端侧的中文语音识别模型，在 ESP32-S3 上将�
 
 LingASR Preview 通过预编译 SDK 和 INT8 部署资源分发。个人非商业项目、教学研究及公司内部研发评估免费；示例代码 MIT，核心库和模型适用独立许可，见[授权](#授权)。
 
-**最新助手体验固件：** [LingASR 1.4.0 + LingTTS SDK 0.4.0（demo4）](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4)，支持本地识别、联网对话、搜索、灯控及语音播报。见[接线、刷写和使用说明](docs/ASSISTANT-FIRMWARE.md)。
+**当前 SDK：** [0.2.0-preview.1](https://github.com/LingCoreX-AI/LingASR/releases/tag/v0.2.0-preview.1)，识别 SDK 仅包含 ASR 组件、配套资源和麦克风示例；完整助手使用独立依赖包。
+
+**最新助手体验固件：** [LingASR 1.4.0 + LingTTS SDK 0.5.0（demo5）](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo5)，支持本地识别、联网对话、搜索、灯控及语音播报。见[接线、刷写和使用说明](docs/ASSISTANT-FIRMWARE.md)。
 
 ## 可以做什么
 
@@ -27,7 +29,7 @@ LingASR Preview 通过预编译 SDK 和 INT8 部署资源分发。个人非商�
 
 需要 ESP32-S3 N16R8 开发板、INMP441 麦克风、MAX98357A 功放和喇叭。完整助手默认接有 ST7789 240×240 LCD 及 WS2812 RGB，接线见[硬件说明](docs/HARDWARE.md)。
 
-1. 下载[最新助手体验固件 ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo4/lingasr-assistant-1.4.0-demo4-n16r8.zip)并解压，也可在[对应发布页](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4)下载tar.gz及SHA256校验文件。
+1. 下载[最新助手体验固件 ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo5/lingasr-assistant-1.4.0-demo5-n16r8.zip)并解压，也可在[对应发布页](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo5)下载tar.gz及SHA256校验文件。
 2. 烧录：
 
    ```bash
@@ -64,7 +66,7 @@ idf.py -C examples/voice_assistant -B build/voice_assistant -p COM5 flash monito
 python tools/get-sdk.py
 ```
 
-也可从 [Releases](https://github.com/LingCoreX-AI/LingASR/releases) 手动下载 `lingasr-preview-sdk-0.1.0-preview.2.tar.gz` 并解压；SDK 包已包含组件和资源，可直接构建。
+也可从 [Releases](https://github.com/LingCoreX-AI/LingASR/releases) 手动下载 `lingasr-preview-sdk-0.2.0-preview.1.tar.gz` 并解压；SDK 包已包含组件和资源，可直接构建。
 
 配置好 ESP-IDF **v5.5.6** 环境后，先编译离线麦克风示例：
 
@@ -91,7 +93,7 @@ ASR 和 TTS 在本地运行；LLM 对话和搜索需要联网。示例向配置�
 
 ## 规格
 
-下表描述Preview SDK 0.1.0-preview.2；独立发布的1.4.0助手体验固件版本及共享词典见[固件说明](docs/ASSISTANT-FIRMWARE.md)。
+下表描述Preview SDK 0.2.0-preview.1；独立发布的1.4.0助手体验固件版本及共享词典见[固件说明](docs/ASSISTANT-FIRMWARE.md)。
 
 | 项目 | 规格 |
 |---|---|
@@ -102,7 +104,7 @@ ASR 和 TTS 在本地运行；LLM 对话和搜索需要联网。示例向配置�
 | 识别方式 | 分段批量识别，单段最多八秒 |
 | 人声监测 | WebRTC VAD 加自适应能量门限；四秒以后寻找合适停顿，必要时保护切分并拼接 |
 | ASR 部署资源 | 约 11.94 MB，包含识别模型、前端和解码资源 |
-| 助手组件 | LingASR Preview + LingTTS 0.2.0-rc2 + 用户配置的在线 LLM |
+| 助手组件 | LingASR Preview + LingTTS 0.5.0 + 用户配置的在线 LLM |
 
 环境噪声、远处人声和麦克风安装会影响人声监测与切分。设备接线、屏幕和功放配置见[硬件说明](docs/HARDWARE.md)。
 

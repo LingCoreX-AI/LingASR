@@ -4,14 +4,14 @@
 
 | 项目 | 版本或要求 |
 | --- | --- |
-| 固件 | 1.4.0-demo4 |
+| 固件 | 1.4.0-demo5 |
 | 语音识别 | LingASR 1.4.0 |
-| 语音合成 | LingTTS SDK 0.4.0，中文模型1.1.1、前端1.0.1 |
+| 语音合成 | LingTTS SDK 0.5.0，中文模型1.1.1、前端1.0.2 |
 | 开发板 | ESP32-S3 N16R8：16 MiB Flash、8 MiB八线PSRAM |
 
 ASR 与 TTS 共用一份裁剪词典。识别和播报在本地运行；LLM 对话及搜索需要联网。此包可直接烧录，无需安装 ESP-IDF。
 
-下载：[ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo4/lingasr-assistant-1.4.0-demo4-n16r8.zip) · [发布页与tar.gz](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo4)。
+下载：[ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo5/lingasr-assistant-1.4.0-demo5-n16r8.zip) · [发布页与tar.gz](https://github.com/LingCoreX-AI/LingASR/releases/tag/assistant-v1.4.0-demo5)。
 
 ## 准备硬件
 
@@ -46,7 +46,7 @@ COM5 为示例，请替换为实际串口；Linux/WSL 可使用 `/dev/ttyUSB0`�
 
 ## 应用源码
 
-助手应用代码位于 [examples/voice_assistant](../examples/voice_assistant)，采用MIT许可；[源码构建说明](../examples/voice_assistant/README.md)包含依赖安装、编译和烧录命令。也可下载 [源码ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo4/lingasr-assistant-1.4.0-demo4-source.zip)。
+助手应用代码位于 [examples/voice_assistant](../examples/voice_assistant)，采用MIT许可；[源码构建说明](../examples/voice_assistant/README.md)包含依赖安装、编译和烧录命令。也可下载 [源码ZIP](https://github.com/LingCoreX-AI/LingASR/releases/download/assistant-v1.4.0-demo5/lingasr-assistant-1.4.0-demo5-source.zip)。
 
 ## 隐私与许可
 

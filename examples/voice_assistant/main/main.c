@@ -342,8 +342,10 @@ static void supervisor(void *arg)
         vTaskDelay(pdMS_TO_TICKS(20));
     }
 }
+static const char *volatile tts_build_reference;
 void app_main(void)
 {
+    tts_build_reference=lingtts_build_identity();
     speaker_quiet();mutex=xSemaphoreCreateMutex();play_done=xSemaphoreCreateBinary();
     ESP_ERROR_CHECK(mutex && play_done ? ESP_OK : ESP_ERR_NO_MEM);
     lingasr_config_t asr_config;lingasr_default_config(&asr_config);
