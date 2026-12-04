@@ -3,7 +3,7 @@
 import argparse,hashlib,pathlib,re,shutil,tarfile,tempfile,urllib.request
 from lingasr_install import install_payload
 VERSION='0.2.0-preview.1'
-ARCHIVE_SHA256='63c6a126a7f16df8945b9612ed1bc7d414725b3e001a8198b8fc5f7c8b2ea386'
+ARCHIVE_SHA256='60beaeaf29cff29f43164e66424d14fb67597f6171affa48186dd9093c9af668'
 REPOSITORY='LingCoreX-AI/LingASR'
 NAME=f'lingasr-preview-sdk-{VERSION}'
 

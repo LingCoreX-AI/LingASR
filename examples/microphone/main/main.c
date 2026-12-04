@@ -53,5 +53,10 @@ static void recognize(void *unused)
 }
 void app_main(void)
 {
+    /* Keep the reference board amplifier quiet while only the microphone is used. */
+    const uint64_t speaker_pins=(1ULL<<15)|(1ULL<<16)|(1ULL<<7);
+    gpio_set_level(15,0);gpio_set_level(16,0);gpio_set_level(7,0);
+    gpio_config_t speaker={.pin_bit_mask=speaker_pins,.mode=GPIO_MODE_OUTPUT,.pull_down_en=GPIO_PULLDOWN_ENABLE};
+    ESP_ERROR_CHECK(gpio_config(&speaker));
     ESP_ERROR_CHECK(xTaskCreatePinnedToCore(recognize,"recognize",20480,NULL,3,NULL,1)==pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
 }
